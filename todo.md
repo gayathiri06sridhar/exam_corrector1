@@ -1,0 +1,53 @@
+# Project TODO
+
+- [x] Define persistent exam, student, uploaded-file, evaluation, and feedback data models in the database schema.
+- [x] Create typed server procedures for simulated session-aware exam workflow creation, retrieval, updates, uploads, evaluation, and results review.
+- [x] Build server-side S3 upload handling for question papers and student answer-sheet files, storing only file metadata and object references in the database.
+- [x] Add server-side structured LLM evaluation plumbing with a strict response schema and safe deterministic fallback results.
+- [x] Replace the starter page with a responsive mathematical-blueprint visual system: fine white grid, geometric formula marks, black sans-serif headlines, monospaced technical labels, cyan and pink wireframes.
+- [x] Build a simulated teacher sign-in page and locally persisted prototype session with protected application routes and sign-out.
+- [x] Implement a responsive persistent dashboard with live workflow metrics, current-state activity, and start/resume evaluation links.
+- [x] Implement question-paper setup with client-side PDF/image selection, persistent upload, subject entry, and exact Easy, Medium, and Strict settings.
+- [x] Implement answer-sheet intake with add/remove student queue controls, prototype camera/file capture controls, persistent answer-sheet uploads, and readiness-gated evaluation.
+- [x] Implement staged per-student and batch evaluation progress with OCR, answer analysis, and scoring stages.
+- [x] Implement deterministic strictness-aware mock scores and teacher-reviewable feedback when no extracted content or AI response is available.
+- [x] Implement a responsive results-review workspace with batch metrics, expandable feedback, prototype download/share notices, and a start-new-evaluation action.
+- [x] Add focused Vitest coverage for workflow calculations, strictness scoring, readiness gating, and structured evaluation fallback behavior.
+- [x] Update README.md and feature-spec.md to document recovered scope, implemented features, setup, prototype limitations, storage behavior, LLM behavior, and incremental completion status.
+- [x] Verify TypeScript, test suite, responsive rendering, and the full user workflow before saving the first project checkpoint.
+- [x] Push all user-authored incremental feature commits with Git author email itsmebk2007@gmail.com, ensuring no credential is committed.
+- [x] Create and push a dedicated feature branch containing the completed Exam Corrector prototype.
+- [x] Generate an original scalable Exam Corrector logo aligned with the mathematical-blueprint design system.
+- [x] Apply the approved logo consistently to sign-in, sidebar, mobile header, browser icon, documentation, and project metadata.
+- [ ] Validate, commit, and push the complete logo update to the feature branch.
+- [x] Define secure server-only configuration for Supabase and Gemini without committing credentials.
+- [x] Replace simulated local access with real Supabase authentication and account-scoped route protection.
+- [x] Create Supabase Postgres migrations for assessments, rubrics, media, evaluation jobs, scores, feedback, teacher approvals, and audit history.
+- [ ] Apply RLS policies that isolate every database record and private storage object by authenticated teacher account.
+- [x] Implement private Supabase Storage upload and signed-preview workflows for PDF, image, and video files.
+- [x] Replace Easy, Medium, and Strict with Strict, Normal, and Partial Credit teacher correction modes.
+- [x] Build rubric authoring with criteria, maximum marks, required evidence, accepted alternatives, and deductions.
+- [x] Implement a server-only Gemini file-ingestion, readiness, multimodal extraction, and structured scoring workflow.
+- [x] Persist Gemini evaluation jobs, source evidence, criterion-level scoring, confidence, and error/retry states.
+- [x] Build a teacher results-review and approval workspace with editable criterion marks, feedback, re-run controls, and audit history.
+- [x] Test authentication guards, RLS isolation, media validation, private upload authorization, Gemini response validation, evaluation states, and teacher approval using only synthetic files.
+- [x] Rewrite documentation to distinguish production architecture from owner-provided configuration and known operating limits.
+- [ ] Validate, commit, and push the completed Supabase and Gemini production conversion to the feature branch.
+- [x] Add a server-only Supabase/Gemini configuration contract with a local synthetic adapter used only by tests.
+- [x] Implement a real-auth-compatible teacher identity boundary while retaining a clearly labeled local development identity for tests without credentials.
+- [x] Replace the deprecated prototype session provider with a local-development workflow bridge restricted to synthetic testing.
+- [x] Add production database contracts and Supabase migration files for private assessments, rubrics, media, jobs, results, approvals, and audit history.
+- [x] Add a private media gateway that validates PDF, image, and video uploads and supports local synthetic storage in tests.
+- [x] Replace prototype correction settings with Strict, Normal, and Partial Credit behavior throughout typed evaluation contracts and UI.
+- [x] Add a Gemini-compatible multimodal evaluation gateway that validates structured results and is substituted by a local test evaluator in automated tests.
+- [x] Add teacher approval, editable score adjustment, and audit-record contracts with local synthetic workflow coverage.
+- [x] Test and document the local-to-production credential handoff without using or committing any real credential.
+- [x] Correct per-student feedback scoping in the results-review workspace.
+- [x] Add explicit unit coverage for deterministic and error fallback modes in structured evaluation.
+- [x] Add a transparent one-click sample session for safe prototype interface review.
+- [x] Fix first-use workspace bootstrapping so protected workflow routes load after simulated sign-in.
+- [x] Replace the native reset confirmation with an accessible in-interface confirmation state.
+- [ ] Fetch remote main, merge it into the production feature branch, resolve any conflicts, and push the synchronized branch.
+- [x] Verify the synchronized production work is contained only in the dedicated feature branch before an authorized push.
+- [ ] Run the final local validation suite, package a clean tested source ZIP, and deliver it with documented live-provider activation boundaries.
+- [x] Remove obsolete standalone Vite files from the unrelated-history merge so the delivered project has one active application entry point.

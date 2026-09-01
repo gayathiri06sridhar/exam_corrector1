@@ -1,0 +1,39 @@
+import { useMemo, useState } from "react";
+import { ArrowDownToLine, ArrowLeft, ChevronDown, ChevronUp, CircleAlert, FileText, Mail, Plus, RefreshCcw, Share2, Sparkles, SquareArrowOutUpRight, UserRoundCheck } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
+import { useExamWorkflow } from "@/lib/exam-workflow";
+import { WorkflowLoading } from "@/components/WorkflowLoading";
+import { calculateBatchSummary } from "@/lib/results";
+
+type FeedbackItem = { id: string; studentId: string; kind: "observation" | "teacher_note"; position: number; content: string };
+
+function StudentResultRow({ student, feedback }: { student: { id: string; name: string; rollNumber: string; score: number | null; evaluationMode: "deterministic" | "llm" | "fallback" | null }; feedback: FeedbackItem[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const observations = feedback.filter(item => item.kind === "observation").sort((a, b) => a.position - b.position);
+  const teacherNote = feedback.find(item => item.kind === "teacher_note");
+  const passed = (student.score ?? 0) >= 40;
+  return <article className={`result-row ${expanded ? "expanded" : ""}`}><button type="button" className="result-row-trigger" onClick={() => setExpanded(value => !value)} aria-expanded={expanded}><div className="result-identity"><div className="result-initial">{student.name.charAt(0).toUpperCase()}</div><div><b>{student.name}</b><span>{student.rollNumber}</span></div></div><div className="result-score-block"><span>SCORE</span><strong className={passed ? "pass" : "review"}>{student.score ?? "—"}{student.score !== null ? "%" : ""}</strong></div><div className={`result-mode ${student.evaluationMode ?? "deterministic"}`}>{student.evaluationMode === "llm" ? "STRUCTURED AI" : student.evaluationMode === "fallback" ? "SAFE FALLBACK" : "DETERMINISTIC"}</div>{expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}</button>{expanded ? <div className="result-detail"><div className="result-feedback"><p>REVIEW OBSERVATIONS</p>{observations.length ? observations.map(item => <div key={item.id}><Sparkles size={14} /> <span>{item.content}</span></div>) : <div><CircleAlert size={14} /><span>No feedback was returned for this student.</span></div>}</div>{teacherNote ? <div className="teacher-note"><span>TEACHER REVIEW NOTE</span><p>{teacherNote.content}</p></div> : null}<div className="result-actions"><button type="button" onClick={() => toast.info("PDF export is a prototype action. Results remain available in this review workspace.")}><FileText size={15} /> Evaluation PDF</button><button type="button" onClick={() => toast.info("Student sharing is a prototype action. No result has been sent.")}><Mail size={15} /> Send to student</button></div></div> : null}</article>;
+}
+
+export default function ResultsPage() {
+  const [, setLocation] = useLocation();
+  const { data, access, isPreparingWorkspace, refresh } = useExamWorkflow();
+  const reset = trpc.workflow.reset.useMutation();
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const summary = useMemo(() => calculateBatchSummary(data?.students ?? []), [data?.students]);
+  if (isPreparingWorkspace || !data || !access) return <WorkflowLoading label="Loading teacher review workspace" />;
+  const hasResults = data.workflow.status === "completed" && summary.evaluatedStudents > 0;
+  const evaluatedDate = data.workflow.evaluatedAt ? new Date(data.workflow.evaluatedAt).toLocaleString() : "Not evaluated";
+  const doReset = async () => {
+    try { await reset.mutateAsync(access); await refresh(); toast.success("New evaluation workspace ready."); setLocation("/setup"); }
+    catch { toast.error("The workspace could not be reset."); }
+  };
+
+  if (!hasResults) return <section className="setup-required-page"><Link className="back-link" href="/evaluate"><ArrowLeft size={16} /> Evaluation Run</Link><div className="blueprint-panel setup-required-card"><CircleAlert size={27} /><p className="eyebrow">RESULT SET UNAVAILABLE</p><h1>Run assessment<br /><em>to review.</em></h1><p>Complete a readiness-gated evaluation to generate batch metrics and student feedback.</p><Link href="/evaluate" className="technical-primary-button">Open Evaluation Run <ArrowLeft size={17} /></Link></div></section>;
+  return <section className="results-page"><Link className="back-link" href="/evaluate"><ArrowLeft size={16} /> Evaluation Run</Link><div className="results-heading"><div><div className="page-kicker"><span>05</span><i /> Teacher review workspace</div><h1>Results<br /><em>Review.</em></h1><p>{data.workflow.subject} · evaluated {evaluatedDate}</p></div><div className="results-top-actions"><button type="button" onClick={() => toast.info("Batch download is a prototype action. The persisted result set remains available here.")}><ArrowDownToLine size={16} /> Download batch</button><button type="button" onClick={() => confirmingReset ? void doReset() : setConfirmingReset(true)} disabled={reset.isPending} className={`new-evaluation ${confirmingReset ? "confirm" : ""}`}><Plus size={16} /> {reset.isPending ? "Resetting…" : confirmingReset ? "Confirm new evaluation" : "New evaluation"}</button>{confirmingReset ? <button type="button" className="cancel-reset" onClick={() => setConfirmingReset(false)}>Cancel</button> : null}</div></div>{confirmingReset ? <div className="reset-warning"><CircleAlert size={15} /> Confirming will clear only this prototype workflow’s stored metadata and return to Paper Setup. The synthetic test files may remain in managed object storage.</div> : null}
+    <div className="summary-grid"><article><span>AVERAGE SCORE</span><strong>{summary.averageScore}%</strong><small>{summary.evaluatedStudents} evaluated student{summary.evaluatedStudents === 1 ? "" : "s"}</small></article><article><span>PASS SIGNAL</span><strong>{summary.passPercentage}%</strong><small>{summary.passedStudents} at or above 40%</small></article><article><span>QUEUE TOTAL</span><strong>{summary.totalStudents}</strong><small>source and answer sheets retained</small></article></div>
+    <div className="results-layout"><article className="blueprint-panel results-list-panel"><div className="panel-header"><div><div className="panel-label">STUDENT VECTOR / N = {summary.evaluatedStudents}</div><h2>Assessment detail</h2></div><UserRoundCheck size={20} /></div><div className="results-list">{data.students.map(student => <StudentResultRow key={student.id} student={student} feedback={(data.feedback as FeedbackItem[]).filter(item => item.studentId === student.id)} />)}</div></article><aside className="blueprint-panel review-sidebar"><div className="panel-label">REVIEW PROTOCOL / δ</div><h2>Teacher checks</h2><p>AI-assisted signals are non-final. Confirm every mark against the original answer sheet and institutional marking standards.</p><div className="review-check"><span>01</span><div><b>Read the source</b><p>Open original stored files before formal release.</p></div></div><div className="review-check"><span>02</span><div><b>Inspect low scores</b><p>Pay attention to values below the 40% pass threshold.</p></div></div><div className="review-check"><span>03</span><div><b>Confirm criteria</b><p>Document any teacher adjustment outside this prototype.</p></div></div><button type="button" onClick={() => toast.info("Sharing is a prototype action. No assessment data has left this workspace.")} className="share-prototype"><Share2 size={16} /> Share notice <SquareArrowOutUpRight size={14} /></button><button type="button" onClick={() => toast.info("The result review reload control is informational. The workspace data is already persisted.")} className="refresh-prototype"><RefreshCcw size={15} /> Persisted workspace</button></aside></div>
+  </section>;
+}
