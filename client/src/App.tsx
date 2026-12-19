@@ -1,59 +1,52 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Route, Switch, useLocation } from "wouter";
-import { useEffect } from "react";
-import { AppShell } from "./components/AppShell";
+import { Loader2 } from "lucide-react";
+import { Redirect, Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { TeacherAuthProvider, useTeacherAuth } from "./contexts/TeacherAuthContext";
-import { LocalDevelopmentWorkflowProvider } from "./contexts/LocalDevelopmentWorkflowContext";
-import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
-import DashboardPage from "./pages/DashboardPage";
-import SetupPage from "./pages/SetupPage";
-import StudentsPage from "./pages/StudentsPage";
-import EvaluatePage from "./pages/EvaluatePage";
-import ResultsPage from "./pages/ResultsPage";
-import WorkspacePlaceholder from "./pages/WorkspacePlaceholder";
-import ProductionAssessmentWorkspace from "./pages/ProductionAssessmentWorkspace";
+import { Layout } from "./components/Layout";
+import { trpc } from "./lib/trpc";
+import ExamPage from "./pages/ExamPage";
+import ExamsPage from "./pages/ExamsPage";
+import Landing from "./pages/Landing";
+import ReportPage from "./pages/ReportPage";
+import ReviewPage from "./pages/ReviewPage";
+import SettingsPage from "./pages/SettingsPage";
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { teacher, loading, mode } = useTeacherAuth();
-  const [, setLocation] = useLocation();
-  useEffect(() => {
-    if (!loading && !teacher) setLocation("/");
-  }, [loading, teacher, setLocation]);
-  if (loading) return <WorkspacePlaceholder index="00" label="Secure teacher access" detail="Verifying the authenticated assessment workspace." />;
-  if (!teacher) return <Home />;
-  return <AppShell>{mode === "supabase" ? <ProductionAssessmentWorkspace /> : children}</AppShell>;
-}
-
-function RoutedApp() {
+function Authed() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/dashboard">{() => <ProtectedRoute><DashboardPage /></ProtectedRoute>}</Route>
-      <Route path="/setup">{() => <ProtectedRoute><SetupPage /></ProtectedRoute>}</Route>
-      <Route path="/students">{() => <ProtectedRoute><StudentsPage /></ProtectedRoute>}</Route>
-      <Route path="/evaluate">{() => <ProtectedRoute><EvaluatePage /></ProtectedRoute>}</Route>
-      <Route path="/results">{() => <ProtectedRoute><ResultsPage /></ProtectedRoute>}</Route>
-      <Route>{() => <Home />}</Route>
+      <Route path="/exams/:examId/report/:studentId">{p => <ReportPage examId={p.examId} studentId={p.studentId} />}</Route>
+      <Route path="/exams/:examId/report">{p => <ReportPage examId={p.examId} />}</Route>
+      <Route>
+        <Layout>
+          <Switch>
+            <Route path="/" component={ExamsPage} />
+            <Route path="/exams/:examId/review/:studentId">{p => <ReviewPage examId={p.examId} studentId={p.studentId} />}</Route>
+            <Route path="/exams/:examId/:tab?">{p => <ExamPage examId={p.examId} tab={p.tab} />}</Route>
+            <Route path="/settings" component={SettingsPage} />
+            <Route><Redirect to="/" /></Route>
+          </Switch>
+        </Layout>
+      </Route>
     </Switch>
   );
+}
+
+function Gate() {
+  const me = trpc.auth.me.useQuery();
+  if (me.isLoading) {
+    return <div className="grid min-h-screen place-items-center text-muted-foreground"><Loader2 className="size-6 animate-spin" /></div>;
+  }
+  return me.data ? <Authed /> : <Landing />;
 }
 
 export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="light">
-        <TooltipProvider>
-          <TeacherAuthProvider>
-            <LocalDevelopmentWorkflowProvider>
-              <Toaster />
-              <RoutedApp />
-            </LocalDevelopmentWorkflowProvider>
-          </TeacherAuthProvider>
-        </TooltipProvider>
-      </ThemeProvider>
+      <TooltipProvider>
+        <Toaster position="top-right" />
+        <Gate />
+      </TooltipProvider>
     </ErrorBoundary>
   );
 }
